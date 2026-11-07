@@ -1,6 +1,6 @@
+import 'dotenv/config';
+import mongoose from 'mongoose';
 import express from 'express';
-import dotenv from 'dotenv';
-dotenv.config();
 import cookieParser from 'cookie-parser'
 import morgan from 'morgan';
 import helmet from 'helmet';
@@ -27,15 +27,26 @@ app.use(express.urlencoded({extended:true}))
 
 app.use(morgan('dev'));
 app.use(helmet());
-app.use(cors({credentials:true ,  origin:[
-    "http://localhost:5173",
-    "http://localhost:8080",
-    "https://web-dalvandi.ir",
-    "https://www.web-dalvandi.ir"
-]}));
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
 
-// Connection To Database
-connectToDB();
+app.use(cors({
+    credentials: true,
+    origin: allowedOrigins
+}));
+
+// Database connection will be established before starting the server.
+
+app.get('/health', (_req, res) => {
+    const dbConnected = mongoose.connection.readyState === 1;
+
+    return res.status(dbConnected ? 200 : 503).json({
+        status: dbConnected ? 'ok' : 'unhealthy',
+        database: dbConnected ? 'connected' : 'disconnected'
+    });
+});
 
 // Routes
 app.use('/api/user' , UserRouter);
@@ -47,6 +58,17 @@ app.use('/api/message' , MessageRouter);
 // Not found route
 app.use(notFoundMiddleware)
 const PORT = process.env.PORT || 3000;
-app.listen(PORT , ()=>{
-    console.log(`Server Running On ${PORT}`)
-})
+const startServer = async () => {
+    try {
+        await connectToDB();
+
+        app.listen(PORT, () => {
+            console.log(`Server Running On ${PORT}`);
+        });
+    } catch (error) {
+        console.error("Failed to start server:", error);
+        process.exit(1);
+    }
+};
+
+void startServer();

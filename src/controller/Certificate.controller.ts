@@ -1,3 +1,4 @@
+import { getPublicApiUrl } from "../config/env";
 import { certificateServices } from "../services/Certificate.services";
 import { Request , Response } from "express";
 
@@ -14,7 +15,7 @@ export const certificateController = {
             };
             const certificate = await certificateServices.createCertificate({
                 ...data,
-                image:`https://protfolio-back.chbkn.dev/uploads/${img}`
+                image:`${getPublicApiUrl()}/uploads/${img}`
             });
 
             res.status(201).json({
@@ -34,7 +35,7 @@ export const certificateController = {
             const id = String(req.params.id);
             const updateData = {
                 ...req.body,
-                ...(req?.file && {image:`https://protfolio-back.chbkn.dev/uploads/${req.file?.filename}`})
+                ...(req?.file && {image:`${getPublicApiUrl()}/uploads/${req.file?.filename}`})
             }
 
             const certificate = await certificateServices.updateCertificateById(id , updateData);

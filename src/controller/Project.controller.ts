@@ -1,3 +1,4 @@
+import { getPublicApiUrl } from "../config/env";
 import { projectServices } from "../services/Project.services";
 import {Request , Response} from 'express'
 
@@ -14,7 +15,7 @@ export const projectController = {
             }
             const project = await projectServices.createProject({
                 ...data,
-                image:`https://protfolio-back.chbkn.dev/uploads/${img}`
+                image:`${getPublicApiUrl()}/uploads/${img}`
             });
 
             res.status(201).json({
@@ -35,7 +36,7 @@ export const projectController = {
             const updateData ={
                 ...req.body,
                 ...(req?.file &&
-                    {image:`https://protfolio-back.chbkn.dev/uploads/${req.file?.filename}`}
+                    {image:`${getPublicApiUrl()}/uploads/${req.file?.filename}`}
                 )
             }
             const project = await projectServices.updateProjectById(id, updateData)
