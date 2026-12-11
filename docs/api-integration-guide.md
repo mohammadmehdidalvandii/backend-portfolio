@@ -17,7 +17,7 @@ Browser access is limited to the origins in the backend's `CORS_ORIGINS` allowli
 
 ### 2.1 Flow
 
-1. **Register** (`POST /api/user/register`). Open only when no users exist. After that it requires an admin token **(planned, see SR-1)**.
+1. **Register** (`POST /api/user/register`). Open only while no users exist (the user created is `ADMIN`). After that it requires the token of an `ADMIN`; the new user gets role `USER`.
 2. **Login** (`POST /api/user/login`) with `email` and `password`. The response contains the token in `data`.
 3. **Call protected endpoints** with the header `Authorization: Bearer <token>`.
 4. **Token expiry:** 2 hours. There is no refresh endpoint. On `401`, clear the stored token and send the user to login.
@@ -30,7 +30,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
 Notes:
 - The login response also sets an httpOnly `token` cookie. The API does not read it, so send the token in the header.
 - Send the header exactly as `Bearer <token>` (one space, no quotes).
-- Rate limits **(planned, SR-7)**: login allows 5 failed attempts per 15 minutes per IP. Handle `429` by showing a retry message.
+- Rate limits (per IP): login 5 failed attempts per 15 minutes (successful logins are not counted); contact form 5 per hour; register 10 per hour; all `/api` routes 300 per 15 minutes. Handle `429` by showing a retry message.
 
 ### 2.2 Example
 
@@ -77,10 +77,10 @@ Every JSON response has this shape:
 | 201 | Created | — |
 | 400 | Invalid input or ID | Show the `message`; fix the input |
 | 401 | Missing, malformed, or expired token | Log in again |
-| 403 | Authenticated but not allowed (planned) | Show a permission message |
+| 403 | Authenticated but not allowed (for example, a non-admin calling register) | Show a permission message |
 | 404 | Resource not found | Show "not found" |
 | 409 | Duplicate (for example, email already registered) | Ask for a different value |
-| 429 | Too many requests (planned) | Wait and retry |
+| 429 | Too many requests | Wait and retry |
 | 500 | Server error | Show a generic error; retry later |
 | 503 | `/health` only: database not connected | — |
 
@@ -94,7 +94,7 @@ GET responses are cached by browsers and CDNs:
 | Certificates by ID and list | 60 min |
 | Timeline list / by ID | 30 min / 60 min |
 | Courses list / by ID **(planned)** | 30 min / 60 min |
-| Message list (protected) | Must not be cached publicly **(planned)** |
+| Message list and by ID (protected) | `private, no-store` (never cached publicly) |
 
 After an admin change, public pages may show old data until the cache expires. To force fresh data during testing, use a hard refresh or a cache-busting query parameter (the API ignores unknown query parameters).
 
@@ -136,7 +136,7 @@ Fields are listed as they are returned in `data`. Dates are ISO 8601 strings. ID
 
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
-| POST | `/register` | Open only when no users exist **(planned: otherwise admin token)** | `{ username, email, password }` | 201, `data`: user (no password) **(planned)**; currently includes the hash |
+| POST | `/register` | Open only when no users exist; otherwise admin token | `{ username, email, password }` (password 8 to 72 bytes) | 201, `data`: `_id`, `username`, `email`, `role`, timestamps (no password). 403 for a non-admin token, 409 for a duplicate email |
 | POST | `/login` | None | `{ email, password }` | 200, `data`: token string |
 
 Password requirement **(planned, SR-3)**: at least 8 characters.
@@ -181,13 +181,13 @@ Timeline fields: `_id`, `year` (**string**, e.g. `"2024"`), `role`, `company`, `
 
 | Method | Path | Auth | Body | Success |
 |---|---|---|---|---|
-| POST | `/` | None (contact form) | `{ name, email, subject, message }` | 201, `data`: Message. Rate-limited **(planned)** |
-| GET | `/` | Yes **(planned)**; currently none ⚠ | — | 200, `data`: Message[] |
-| GET | `/:id` | Yes **(planned)**; currently none ⚠ | — | 200, `data`: Message |
+| POST | `/` | None (contact form) | `{ name, email, subject, message }` | 201, `data`: Message. Rate-limited: 5 per hour per IP |
+| GET | `/` | Yes | — | 200, `data`: Message[] |
+| GET | `/:id` | Yes | — | 200, `data`: Message |
 | PATCH | `/:id` | Yes | partial, e.g. `{ isRead: true }` | 200 |
 | DELETE | `/:id` | Yes | — | 200 |
 
-⚠ Today `GET /api/message/:id` is public. Do not depend on that; it will require a token.
+`GET /api/message` and `GET /api/message/:id` require a token and return `Cache-Control: private, no-store`.
 
 Message fields: `_id`, `name`, `email`, `subject`, `message`, `isRead` (boolean), timestamps.
 
@@ -243,3 +243,4 @@ Example response:
 | Date | Change |
 |---|---|
 | 2026-12-11 | Initial version. Documents the current API and planned Course endpoints. |
+| 2026-12-11 | Phase 1.1 security changes: register is admin-only after bootstrap (401/403), password 8 to 72 bytes, password hash removed from responses, `GET /api/message` and `/:id` require a token, rate limits (429 envelope), new `role` default `USER`. |

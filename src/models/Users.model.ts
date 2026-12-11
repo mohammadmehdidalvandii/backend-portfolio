@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
 
+// Strips the password hash from every serialized user (SR-2).
+const removePassword = (_doc:unknown , ret:Record<string , unknown>)=>{
+    Reflect.deleteProperty(ret, 'password');
+    return ret;
+};
+
 const UserSchema = new mongoose.Schema({
     username:{
         type:String,
@@ -14,17 +20,22 @@ const UserSchema = new mongoose.Schema({
     password:{
         type:String,
         required:[true , 'password is required'],
-        minLength:8
+        select:false,
     },
     role:{
         type:String,
-        default:'ADMIN'
+        default:'USER'
     }
 },{
-    timestamps:true
+    timestamps:true,
+    toJSON:{
+        transform:removePassword
+    },
+    toObject:{
+        transform:removePassword
+    }
 });
 
 const UserModel = mongoose.model('User', UserSchema);
 
 export default UserModel
-

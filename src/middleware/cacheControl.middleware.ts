@@ -15,3 +15,9 @@ export const noCache = (_req:Request , res:Response , next:NextFunction)=>{
     res.set('Cache-Control','no-cache , no-store ,  must-revalidate');
     next()
 }
+
+// For GET routes that require authentication: never stored by shared caches.
+export const privateNoStore = (_req:Request , res:Response , next:NextFunction)=>{
+    res.set('Cache-Control','private, no-store');
+    next()
+}

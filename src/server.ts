@@ -7,6 +7,8 @@ import helmet from 'helmet';
 import cors from 'cors'
 import { connectToDB } from './config/db';
 import notFoundMiddleware from './middleware/notFound.middleware';
+import { allowedOrigins } from './config/cors';
+import { apiRateLimiter } from './middleware/rateLimit.middleware';
 import UserRouter from './routes/User.router';
 import ProjectRouter from './routes/Project.router';
 import CertificateRouter from './routes/Certificate.router';
@@ -18,6 +20,17 @@ const app = express();
 
 const uploadsDir  = path.join(process.cwd(), 'uploads')
 
+// Security headers first, so every response (including static files) carries them.
+// Uploads are read cross-origin by the frontend, so CORP must allow it.
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+app.use(cors({
+    credentials: true,
+    origin: allowedOrigins
+}));
+
 app.use('/uploads' , express.static(uploadsDir))
 
 // Middleware
@@ -26,16 +39,8 @@ app.use(express.json());
 app.use(express.urlencoded({extended:true}))
 
 app.use(morgan('dev'));
-app.use(helmet());
-const allowedOrigins = (process.env.CORS_ORIGINS || "")
-    .split(",")
-    .map(origin => origin.trim())
-    .filter(Boolean);
 
-app.use(cors({
-    credentials: true,
-    origin: allowedOrigins
-}));
+app.use('/api', apiRateLimiter);
 
 // Database connection will be established before starting the server.
 

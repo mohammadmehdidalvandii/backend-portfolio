@@ -21,7 +21,8 @@ const verifyToken = (token:string)=>{
         const payload = verify(token , SECRET_JWT);
         return payload
     }catch(error){
-        console.log("Invalid Verify token ==>" , error)
+        // Log only the reason, never the token or the error object.
+        console.log("Invalid Verify token ==>", error instanceof Error ? error.message : 'unknown error')
     }
 }
 

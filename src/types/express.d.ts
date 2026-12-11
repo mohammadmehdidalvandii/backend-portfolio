@@ -8,6 +8,7 @@ declare global {
         interface Request {
             file?: Multer.File;
             files?: Multer.File[];
+            user?: { _id: string };
         }
     }
 }

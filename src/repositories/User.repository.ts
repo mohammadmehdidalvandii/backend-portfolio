@@ -10,5 +10,8 @@ export const userRepository = {
     },
     async findById(id:string){
         return UserModel.findById(id);
+    },
+    async count(){
+        return UserModel.countDocuments({});
     }
 }

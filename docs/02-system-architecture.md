@@ -67,15 +67,16 @@ Because `uploads` and the `/uploads` static path are relative to `process.cwd()`
 
 | # | Middleware | Effect |
 |---|---|---|
-| 1 | `express.static(<cwd>/uploads)` at `/uploads` | Serves uploaded images; ends the request for matching files |
-| 2 | `cookieParser()` | Parses cookies (the `token` cookie is set on login but never read) |
-| 3 | `express.json()` / `express.urlencoded({ extended: true })` | Body parsing (default JSON size limit applies) |
-| 4 | `morgan('dev')` | Request logging |
-| 5 | `helmet()` | Security headers |
-| 6 | `cors({ credentials: true, origin: CORS_ORIGINS allowlist })` | CORS. An empty allowlist blocks all cross-origin browser requests |
-| 7 | `GET /health` | Health probe; 200 if `mongoose.connection.readyState === 1`, else 503 |
-| 8 | `/api/*` routers | Feature routes (see section 7) |
-| 9 | `notFoundMiddleware` | Catch-all 404 |
+| 1 | `helmet({ crossOriginResourcePolicy: 'cross-origin' })` | Security headers on every response, including `/uploads` |
+| 2 | `cors({ credentials: true, origin: CORS_ORIGINS allowlist })` | CORS. Startup fails in production when the allowlist is empty, and when any entry is not an exact origin (`src/config/cors.ts`) |
+| 3 | `express.static(<cwd>/uploads)` at `/uploads` | Serves uploaded images; ends the request for matching files |
+| 4 | `cookieParser()` | Parses cookies (the `token` cookie is set on login but never read) |
+| 5 | `express.json()` / `express.urlencoded({ extended: true })` | Body parsing (default JSON size limit applies) |
+| 6 | `morgan('dev')` | Request logging |
+| 7 | `apiRateLimiter` on `/api` | 300 requests per 15 minutes per IP; over the limit returns `429` with the standard envelope |
+| 8 | `GET /health` | Health probe; 200 if `mongoose.connection.readyState === 1`, else 503 |
+| 9 | `/api/*` routers | Feature routes (see section 7) |
+| 10 | `notFoundMiddleware` | Catch-all 404 |
 
 ## 6. Request lifecycle (typical protected write)
 
@@ -100,8 +101,8 @@ Cache column: value passed to `setCacheHeaders(seconds)` (always `public`), or `
 
 | Method | Path | Auth | Cache | Success | Notes |
 |---|---|---|---|---|---|
-| POST | `/register` | Public | none | 201 | Body: `username`, `email`, `password`. 409 if email exists. Returns the user document, including the password hash (see overview, risk 3). |
-| POST | `/login` | Public | none | 200 | Body: `email`, `password`. Returns `data: <token>` and sets an httpOnly `token` cookie (1 h). 401 on bad credentials. |
+| POST | `/register` | Bootstrap: none (only while no users exist; creates an `ADMIN`). Afterwards: JWT of an `ADMIN` (creates a `USER`) | none | 201 | Body: `username`, `email`, `password` (8 to 72 bytes). Returns a safe projection (`_id`, `username`, `email`, `role`, timestamps); the hash is never returned. 400 password policy, 401 no/invalid token, 403 caller is not an admin, 409 email exists. Rate-limited: 10 per hour per IP. |
+| POST | `/login` | Public | none | 200 | Body: `email`, `password`. Returns `data: <token>` and sets an httpOnly `token` cookie (1 h). 401 on bad credentials. Rate-limited: 5 failed attempts per 15 minutes per IP (successful logins are not counted); 429 when exceeded. |
 
 ### 7.2 Projects — `/api/projects`
 
@@ -131,9 +132,9 @@ Same pattern as projects, with GET `/` and GET `/:id` cached for 3600 s. POST re
 
 | Method | Path | Auth | Cache | Success | Notes |
 |---|---|---|---|---|---|
-| GET | `/` | JWT | `public, max-age=300` | 200 | Sorted by `createdAt` descending. Cache header is set before the auth check (see overview, risk 5). |
-| GET | `/:id` | **Public** | `public, max-age=3600` | 200 | Returns any message by ID without auth (overview, risk 4) |
-| POST | `/` | **Public** | no-cache | 201 | Contact form submission |
+| GET | `/` | JWT | `private, no-store` | 200 | Sorted by `createdAt` descending. Auth runs before the cache header is set. |
+| GET | `/:id` | JWT | `private, no-store` | 200 | Requires a token (SR-4). 401 without one. |
+| POST | `/` | Public | no-cache | 201 | Contact form submission. Rate-limited: 5 per hour per IP. |
 | PATCH | `/:id` | JWT | no-cache | 200 | Partial update (for example `isRead`) |
 | DELETE | `/:id` | JWT | no-cache | 200 | |
 

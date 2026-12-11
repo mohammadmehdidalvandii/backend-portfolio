@@ -2,21 +2,59 @@ import { userRepository } from "../repositories/User.repository";
 import { comparePassword, generateToken, hashedPassword } from "../utils/Auth";
 import { LoginDTO, RegisterDTO } from "../validation/AuthValidation";
 
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72; // bcrypt ignores everything after 72 bytes
+
+const assertPasswordPolicy = (password:string)=>{
+    if(password.length < MIN_PASSWORD_LENGTH){
+        throw {status:400 , message:`Password must be at least ${MIN_PASSWORD_LENGTH} characters`};
+    }
+    if(Buffer.byteLength(password , 'utf8') > MAX_PASSWORD_BYTES){
+        throw {status:400 , message:`Password must be at most ${MAX_PASSWORD_BYTES} bytes`};
+    }
+};
+
+// Bootstrap (empty users collection) creates the first ADMIN without a token.
+// Afterwards only an authenticated ADMIN may register users; they get role USER.
+const authorizeRegistration = async (callerId?:string):Promise<'ADMIN' | 'USER'>=>{
+    const userCount = await userRepository.count();
+    if(userCount === 0) return 'ADMIN';
+
+    if(!callerId) throw {status:401 , message:'No token provided'};
+
+    const caller = await userRepository.findById(callerId);
+    if(!caller) throw {status:401 , message:'Invalid or expired token'};
+    if(caller.role !== 'ADMIN') throw {status:403 , message:'Registration is closed'};
+
+    return 'USER';
+};
+
 export const userServices = {
-    async create(data:RegisterDTO){
+    async create(data:RegisterDTO , callerId?:string){
         const {username , email , password} = data;
+
+        const role = await authorizeRegistration(callerId);
+        assertPasswordPolicy(password);
+
         const existingUser = await userRepository.findByEmail(email);
         if(existingUser) throw {status:409 , message:'User already exist ✅'};
 
         const hashPassword = await  hashedPassword(password);
-        const newUser = await userRepository.register({username , email , password:hashPassword})
+        const newUser = await userRepository.register({username , email , password:hashPassword , role})
 
-        return newUser;
+        return {
+            _id:newUser._id,
+            username:newUser.username,
+            email:newUser.email,
+            role:newUser.role,
+            createdAt:newUser.createdAt,
+            updatedAt:newUser.updatedAt,
+        };
     },
     async login(data:LoginDTO){
         const {email , password} = data
         const user =  await userRepository.findByEmail(email);
-        if(!user) throw {status:401 , message:'Invalid email or password ❌'}
+        if(!user || !user.password) throw {status:401 , message:'Invalid email or password ❌'}
 
         const matchPassword = await comparePassword(password , user.password);
         if(!matchPassword) throw {status:401 , message:'Invalid email or password ❌'}

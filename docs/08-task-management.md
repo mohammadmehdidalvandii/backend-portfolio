@@ -12,17 +12,17 @@ Rule references: `06-security-rules.md` (SR-n), `07-development-rules.md` (DR-n)
 
 ### 1.1 Security (from `06-security-rules.md`)
 
-- [ ] **P1-S1 (P0)** Lock `POST /api/user/register` (SR-1): allow when the `users` collection is empty (set `role: 'ADMIN'`), otherwise require JWT with `role === 'ADMIN'`.
-- [ ] **P1-S2 (P0)** Hide the password hash (SR-2): `select: false` on `password`; `toJSON`/`toObject` transform; register returns a safe projection.
-- [ ] **P1-S3 (P0)** Validate raw password length before hashing: min 8, max 72 bytes (SR-3). Remove `minLength: 8` from the schema field.
-- [ ] **P1-S4 (P0)** Protect `GET /api/message/:id` with `authMiddleware` (SR-4).
-- [ ] **P1-S5 (P0)** Update `authMiddleware` (SR-6): exact `Bearer` scheme parsing; verify; set `req.user = { _id }`; add the type in `src/types/express.d.ts`.
-- [ ] **P1-S6 (P1)** Fix cache headers on protected routes (SR-5, DR-8): `GET /api/message` must not send `public`; order auth before cache middleware.
-- [ ] **P1-S7 (P1)** Helmet (SR-8): keep it first in the middleware chain, before `express.static`; set `crossOriginResourcePolicy: 'cross-origin'` for `/uploads`; check the CSP does not break image loading.
-- [ ] **P1-S8 (P1)** CORS (SR-9): fail startup in production when `CORS_ORIGINS` is empty; validate each entry as an exact origin.
-- [ ] **P1-S9 (P1)** Install `express-rate-limit` and add the limits in SR-7: login (5 failed / 15 min), `POST /api/message` (5 / hour), register (10 / hour), general API (300 / 15 min). Return the standard envelope on 429. Add `trust proxy` only if a reverse proxy is in front.
-- [ ] **P1-S10 (P2)** Check uploaded file signatures (magic bytes), not only MIME type and extension (`06-security-rules.md` §7).
-- [ ] **P1-S11 (P2)** Confirm `verifyToken` logs do not include the token (`06-security-rules.md` §8).
+- [x] **P1-S1 (P0)** Lock `POST /api/user/register` (SR-1): allow when the `users` collection is empty (set `role: 'ADMIN'`), otherwise require JWT with `role === 'ADMIN'`.
+- [x] **P1-S2 (P0)** Hide the password hash (SR-2): `select: false` on `password`; `toJSON`/`toObject` transform; register returns a safe projection.
+- [x] **P1-S3 (P0)** Validate raw password length before hashing: min 8, max 72 bytes (SR-3). Remove `minLength: 8` from the schema field.
+- [x] **P1-S4 (P0)** Protect `GET /api/message/:id` with `authMiddleware` (SR-4).
+- [x] **P1-S5 (P0)** Update `authMiddleware` (SR-6): exact `Bearer` scheme parsing; verify; set `req.user = { _id }`; add the type in `src/types/express.d.ts`.
+- [x] **P1-S6 (P1)** Fix cache headers on protected routes (SR-5, DR-8): `GET /api/message` must not send `public`; order auth before cache middleware.
+- [x] **P1-S7 (P1)** Helmet (SR-8): keep it first in the middleware chain, before `express.static`; set `crossOriginResourcePolicy: 'cross-origin'` for `/uploads`; check the CSP does not break image loading.
+- [x] **P1-S8 (P1)** CORS (SR-9): fail startup in production when `CORS_ORIGINS` is empty; validate each entry as an exact origin.
+- [x] **P1-S9 (P1)** Install `express-rate-limit` and add the limits in SR-7: login (5 failed / 15 min), `POST /api/message` (5 / hour), register (10 / hour), general API (300 / 15 min). Return the standard envelope on 429. Add `trust proxy` only if a reverse proxy is in front.
+- [x] **P1-S10 (P2)** Check uploaded file signatures (magic bytes), not only MIME type and extension (`06-security-rules.md` §7).
+- [x] **P1-S11 (P2)** Confirm `verifyToken` logs do not include the token (`06-security-rules.md` §8).
 
 ### 1.2 Error handling (from `07-development-rules.md` §2)
 

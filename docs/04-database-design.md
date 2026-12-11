@@ -34,14 +34,14 @@ Type abbreviations: **S** String, **N** Number, **B** Boolean, **D** Date, **[S]
 | `_id` | ObjectId | default | Included in the JWT payload as `data._id` |
 | `username` | S | req ("username is required"), trim | |
 | `email` | S | req ("email is required"), **unique** | No `trim`, no `lowercase`, no format check. Lookup is exact-match and case-sensitive. |
-| `password` | S | req ("password is required"), `minLength: 8` | Stores a **bcrypt hash** (cost 10). The `minLength` check runs against the hash, not the raw password (see below). |
-| `role` | S | default `'ADMIN'` | Not checked by any code path |
+| `password` | S | req ("password is required"), `select: false` | Stores a **bcrypt hash** (cost 10). Excluded from query results by default; login opts in with `.select('+password')`. Removed by the `toJSON`/`toObject` transforms. |
+| `role` | S | default `'USER'` | `'ADMIN'` for the bootstrap user and for callers allowed to register others. Only `ADMIN` may register new users (see `06-security-rules.md` SR-1). |
 | `createdAt`, `updatedAt` | D | timestamps | |
 
 Points to note:
 
-- **Password length is not enforced.** `userServices.create` hashes the password before calling `repository.register`, so Mongoose validates a ~60-character hash against `minLength: 8`. The check always passes. The only raw-password check is that the field is non-empty (in the controller).
-- **Password is not hidden.** There is no `select: false`, and no `toJSON` transform. `userRepository.findByEmail` uses `.select('+password')`, which would be needed only if the field were hidden. The register response returns the full document, so the hash is included.
+- **Password length is enforced on the raw password** in `userServices.create` before hashing: 8 characters minimum, 72 bytes maximum (bcrypt limit). The schema no longer has a `minLength` check.
+- **Password is hidden.** `select: false` plus `toJSON`/`toObject` transforms. Register returns a safe projection built in the service.
 - **Email uniqueness is enforced twice:** by the service (`findByEmail` before insert, returns 409) and by the unique index. A race between two registrations can still hit the index and return a 500.
 - **Case sensitivity:** `Owner@x.com` and `owner@x.com` can be registered as two different users, and login only matches the exact string.
 
@@ -174,8 +174,8 @@ Updates also take the request body as-is (`...req.body`). Mongoose strict mode d
 
 | # | Issue | Where | Effect |
 |---|---|---|---|
-| 1 | Password `minLength` checked against the hash | users | Short raw passwords are accepted |
-| 2 | Password not hidden from queries or responses | users | Hash returned by `register` and by any query that returns the document |
+| ~~1~~ | ~~Password `minLength` checked against the hash~~ | users | Fixed in Phase 1.1 (P1-S3): raw length checked before hashing |
+| ~~2~~ | ~~Password not hidden from queries or responses~~ | users | Fixed in Phase 1.1 (P1-S2): `select: false` and transforms |
 | 3 | `min` on a string field | timelines.year | Year is not range-checked |
 | 4 | No validators on updates | projects, certificates, timelines, messages | PATCH can set invalid or empty values |
 | 5 | Email not normalised | users | Duplicate accounts possible with different letter case |

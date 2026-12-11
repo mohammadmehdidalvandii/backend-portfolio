@@ -12,7 +12,7 @@ export const userController = {
                 })
             };
 
-            const result = await userServices.create({username , email , password});
+            const result = await userServices.create({username , email , password} , req.user?._id);
             res.status(201).json({
                 status:'successful',
                 message:'Created User successfully ✅',
