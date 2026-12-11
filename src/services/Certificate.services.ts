@@ -1,5 +1,6 @@
 import { certificateRepository } from "../repositories/Certificate.repository";
 import { CertificateDTO } from "../types/certificate";
+import { AppError } from "../utils/AppError";
 
 
 export const certificateServices = {
@@ -9,7 +10,7 @@ export const certificateServices = {
     },
     async getCertificateById(id:string){
         const certificate = await certificateRepository.getById(id);
-        if(!certificate) throw {status:404 , message:'Certificate not found'}
+        if(!certificate) throw new AppError(404, 'Certificate not found');
         return certificate
     },
     async getAllCertificates(){
@@ -18,12 +19,12 @@ export const certificateServices = {
     },
     async updateCertificateById(id:string , data:Partial<CertificateDTO>){
         const certificate = await certificateRepository.getById(id);
-        if(!certificate) throw {status:404 , message:"Certificate not found"}
+        if(!certificate) throw new AppError(404, 'Certificate not found');
         return await certificateRepository.update(id , data);
     },
     async deleteCertificateById(id:string){
         const certificate = await certificateRepository.getById(id);
-        if(!certificate) throw {status:404 , message:"Certificate not found"}      
-        await certificateRepository.delete(id)  
+        if(!certificate) throw new AppError(404, 'Certificate not found');
+        await certificateRepository.delete(id)
     }
 }

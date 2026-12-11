@@ -40,3 +40,20 @@ Copy this block for each completed task:
   - Upload check covers Project and Certificate only; Course will need it in Phase 2.
   - Not verified: the bootstrap path on the live database (it was only tested on an empty in-memory database); the general 300-per-15-minutes `/api` limit was not exercised end to end (same limiter factory as the tested limits).
   - Context7 MCP was not available in this session, so `express-rate-limit` usage was checked against the installed package's type definitions instead.
+
+### 2026-12-11 — P1-E1 to P1-E6 Error handling (section 1.2)
+
+- **Task:** P1-E1, P1-E2, P1-E3, P1-E4, P1-E5, P1-E6
+- **Summary:** Added `AppError` and a single global error middleware (registered last) that maps `AppError`, Mongoose validation and cast errors, duplicate keys (409), Multer errors, malformed JSON (400), and everything else (generic 500). Moved all user, project, certificate, timeline, and message services to `AppError`, removed the per-controller `try/catch` blocks, and made the 404 handler and register/login use the standard `Successful` / `Unsuccessful` envelope.
+- **Modified files:**
+  - `src/services/User.services.ts`, `src/services/Project.services.ts`, `src/services/Certificate.services.ts`, `src/services/TimeLine.services.ts`, `src/services/Message.services.ts`
+  - `src/controller/User.controller.ts`, `src/controller/Project.controller.ts`, `src/controller/Certificate.controller.ts`, `src/controller/TimeLine.controller.ts`, `src/controller/Message.controller.ts`
+  - `src/middleware/notFound.middleware.ts`, `src/config/multer.ts`, `src/config/env.ts`, `src/server.ts`
+  - Created: `src/utils/AppError.ts`, `src/middleware/error.middleware.ts`
+  - `docs/08-task-management.md`, `docs/10-execution-history.md`, `docs/api-integration-guide.md`, `docs/09-completed-tasks.md`
+- **Verification:** `npm run build` ✅ (zero errors, before and after the change) · scratch harness outside the repo (`mounts the compiled routers in server.ts order, no database`): 23/23 checks pass, covering the 404 envelope, malformed JSON → 400, no token → 401, Mongoose ValidationError → 400, CastError → 400 `Invalid _id`, Multer file-type and size errors → 400, missing image → 400, unexpected error → generic 500, and direct mapping of AppError details, duplicate key → 409, MulterError, body SyntaxError, and non-Error throws. The 500 path logged the stack and did not leak the message.
+- **Notes:**
+  - Not verified against a live database: the harness had no MongoDB (the `.env` database was not used, and Docker and the MongoDB binary download were unavailable). Successful CRUD responses and the register/login 201/200 paths were not exercised over HTTP; they share the same controller shape as before.
+  - Context7 MCP was not available in this session; Mongoose and Multer error classes were checked against the installed type definitions.
+  - Auth and rate-limit middleware still respond directly with the envelope (not `AppError`); unmapped body-parser errors such as 413 return 500. See `10-execution-history.md`.
+  - Not done in this section: the `TimeLine.year` and other P1-X items and the `P1-M*` update options remain open.

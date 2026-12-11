@@ -1,5 +1,6 @@
 import {projectRepository} from '../repositories/Project.repository';
 import { ProjectDTO } from '../types/project';
+import { AppError } from '../utils/AppError';
 
 export const projectServices = {
     async createProject(data:ProjectDTO){
@@ -8,22 +9,22 @@ export const projectServices = {
     },
     async getProjectById(id:string){
         const project = await projectRepository.findById(id);
-        if(!project) throw {status:404 , message:'Project not found'};
+        if(!project) throw new AppError(404, 'Project not found');
         return project;
     },
     async getAllProject(){
         const projects = await projectRepository.getAllProjects();
-        if(!projects) throw {status:400 , message:'Project do not exist.'}
+        if(!projects) throw new AppError(400, 'Project do not exist.');
         return projects;
     },
     async updateProjectById(id:string ,data:Partial<ProjectDTO>){
         const project = await projectRepository.findById(id);
-        if(!project) throw {status:404 , message:'Project not found'};       
+        if(!project) throw new AppError(404, 'Project not found');
         return projectRepository.update(id , data);
     },
     async deleteProjectById(id:string){
         const project = await projectRepository.findById(id);
-        if(!project) throw {status:404 , message:'Project not found'}; 
+        if(!project) throw new AppError(404, 'Project not found');
         return projectRepository.delete(id);
     }
 }

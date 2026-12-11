@@ -2,6 +2,7 @@ import path from 'path';
 import multer from 'multer';
 import { Request } from 'express';
 import fs from 'fs';
+import { AppError } from '../utils/AppError';
 
 const uploadsDir = path.join(process.cwd() , 'uploads');
 
@@ -27,7 +28,7 @@ const fileFilter = (_req:Request , file:any , cb:any)=>{
     if(isMimeTypesValid && isExValid){
         cb(null , true)
     }else{
-        cb(new Error('File is (jpeg , jpg , png , webp)'))
+        cb(new AppError(400, 'File is (jpeg , jpg , png , webp)'))
     }
 };
 

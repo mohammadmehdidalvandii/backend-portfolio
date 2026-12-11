@@ -4,6 +4,16 @@ _Significant technical decisions, newest first. Task-level records are in `09-co
 
 ---
 
+## 2026-12-11 — Phase 1.2 error-handling decisions
+
+- **Services and the multer file filter throw `AppError`; one global handler formats every error.** `errorMiddleware` (`src/middleware/error.middleware.ts`) is registered last in `server.ts`, after the 404 handler. It maps `AppError`, Mongoose `ValidationError` and `CastError`, duplicate key (11000 → 409 `<Field> already exists`), `MulterError`, malformed-JSON `SyntaxError`, and anything else to 500 `Internal Server Error`. *Why:* controllers were repeating the same `try/catch` with `error.status || 500`, and the 500 path could leak raw messages.
+- **Controllers no longer catch.** Express 5 forwards rejected async handlers to the error middleware. No controller needs `try/catch` yet; the Course upload cleanup (P2-8) will be the first.
+- **The file-type error is an `AppError(400)` from `multer.ts`.** Its message is unchanged. *Why:* the middleware needs a typed error, not string matching. `verifyUploadSignature` still answers directly with the same envelope; it was not moved in this section.
+- **404 handler sends the standard envelope and no longer calls `next()`** after responding. *Why:* DR-3; calling `next()` after a response let later handlers try to respond again.
+- **`isProduction()` added to `src/config/env.ts`** so the error middleware does not read `process.env` directly (DR §8). `cors.ts` still reads `NODE_ENV` itself; moving it belongs to P1-C1.
+- **Unmapped body-parser errors (for example `413 entity.too.large`) return 500** because DR-2 lists only the mapped cases. Treat as a follow-up if large JSON bodies need a 413.
+- **Auth and rate-limit middleware still respond directly** with the envelope rather than calling `next(AppError)`. Behaviour is identical; converting them is optional.
+
 ## 2026-12-11 — Phase 1.1 security decisions
 
 - **Register authorization is decided in the service, not the route.** `POST /api/user/register` uses `optionalAuthMiddleware` (passes a request with no `Authorization` header through, validates any header that is present). `userServices.create` counts users: an empty collection creates an `ADMIN` without a token; otherwise the caller is reloaded from the database and must be an `ADMIN` (403 otherwise). *Why:* the bootstrap case has no token, so a route-level `authMiddleware` cannot express SR-1.

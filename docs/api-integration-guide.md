@@ -65,9 +65,9 @@ Every JSON response has this shape:
 | `message` | Human-readable text. Safe to display, but do not parse it. |
 | `data` | Present on success when there is a result. Absent on errors and on some deletes. |
 
-**Current inconsistencies** (fixed by DR-3 **(planned)**):
-- Register and login return `status: "successful"` (lowercase). Compare case-insensitively.
-- The unknown-route 404 returns `{ "success": false, "error": { "status": 404, "message": "…" } }`.
+- Every error, including the unknown-route 404, uses the same envelope: `{ "status": "Unsuccessful", "message": "…" }`. Validation errors may add a `details` field.
+- Malformed JSON bodies return 400 `Invalid JSON body`. An invalid ObjectId in a path returns 400 `Invalid _id` (or `Invalid <field>`) on routes that query by ID, before any service-level check.
+- Unexpected server errors return 500 `Internal Server Error` with no internal detail.
 
 ## 4. Status codes
 

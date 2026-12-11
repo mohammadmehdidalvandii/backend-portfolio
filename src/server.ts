@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import cors from 'cors'
 import { connectToDB } from './config/db';
 import notFoundMiddleware from './middleware/notFound.middleware';
+import errorMiddleware from './middleware/error.middleware';
 import { allowedOrigins } from './config/cors';
 import { apiRateLimiter } from './middleware/rateLimit.middleware';
 import UserRouter from './routes/User.router';
@@ -62,6 +63,10 @@ app.use('/api/message' , MessageRouter);
 
 // Not found route
 app.use(notFoundMiddleware)
+
+// Global error handler: must be registered last (DR-2).
+app.use(errorMiddleware);
+
 const PORT = process.env.PORT || 3000;
 const startServer = async () => {
     try {

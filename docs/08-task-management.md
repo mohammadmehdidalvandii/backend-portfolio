@@ -26,12 +26,12 @@ Rule references: `06-security-rules.md` (SR-n), `07-development-rules.md` (DR-n)
 
 ### 1.2 Error handling (from `07-development-rules.md` §2)
 
-- [ ] **P1-E1 (P0)** Create `src/utils/AppError.ts` (DR-1).
-- [ ] **P1-E2 (P0)** Create the global error middleware `src/middleware/error.middleware.ts` (four arguments), registered last in `server.ts` (DR-2).
-- [ ] **P1-E3 (P0)** Map errors to 400/409/500 as in DR-2: Mongoose `ValidationError` → 400, `CastError` → 400, duplicate key → 409, Multer → 400, malformed JSON → 400, others → 500 with a generic message in production.
-- [ ] **P1-E4 (P1)** Move services from plain `{ status, message }` objects to `AppError` (services: user, project, certificate, timeline, message).
-- [ ] **P1-E5 (P1)** Remove per-controller `try/catch` response formatting; let errors reach the middleware (DR-2.3). Keep `try/catch` only where cleanup is needed.
-- [ ] **P1-E6 (P1)** Make the 404 handler use the standard envelope (DR-3); use `'Successful'` in register and login.
+- [x] **P1-E1 (P0)** Create `src/utils/AppError.ts` (DR-1).
+- [x] **P1-E2 (P0)** Create the global error middleware `src/middleware/error.middleware.ts` (four arguments), registered last in `server.ts` (DR-2).
+- [x] **P1-E3 (P0)** Map errors to 400/409/500 as in DR-2: Mongoose `ValidationError` → 400, `CastError` → 400, duplicate key → 409, Multer → 400, malformed JSON → 400, others → 500 with a generic message in production.
+- [x] **P1-E4 (P1)** Move services from plain `{ status, message }` objects to `AppError` (services: user, project, certificate, timeline, message).
+- [x] **P1-E5 (P1)** Remove per-controller `try/catch` response formatting; let errors reach the middleware (DR-2.3). Keep `try/catch` only where cleanup is needed.
+- [x] **P1-E6 (P1)** Make the 404 handler use the standard envelope (DR-3); use `'Successful'` in register and login.
 
 ### 1.3 Validation (from `07-development-rules.md` §4)
 
